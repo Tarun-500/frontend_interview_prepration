@@ -256,3 +256,316 @@ When setting up TailwindCSS, inside your main CSS file (like `index.css` or `tai
 
 </details>
 
+
+<hr />
+
+<details>
+  <summary> 09) Why don't dynamic class names like `bg-${color}-500` work in TailwindCSS, and how do you fix it?</summary>
+
+  <br/>
+  <small>   
+TailwindCSS scans your source files as **plain text** during build time—it does **not** execute JavaScript.
+
+- If you construct class names dynamically using string interpolation (like `` `bg-${color}-500` ``), Tailwind cannot see the complete class name and will **not generate** that CSS in the final bundle.
+
+**Wrong Way:**
+
+```jsx
+<button className={`bg-${color}-500 text-white px-4 py-2`}>Click</button>
+```
+
+**Correct Way (Map complete class names):**
+
+```jsx
+const colorVariants = {
+  red: "bg-red-500 hover:bg-red-600",
+  blue: "bg-blue-500 hover:bg-blue-600",
+};
+
+<button className={`${colorVariants[color]} text-white px-4 py-2`}>Click</button>
+```
+
+🎯 **Summary:**
+
+Dynamic Classes = "Always write complete class names ➔ Map via objects ➔ Never concatenate partial strings!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 10) Why are `clsx` and `tailwind-merge` (`cn` utility) used together in React + Tailwind projects?</summary>
+
+  <br/>
+  <small>   
+When building reusable UI components (like in Shadcn UI), two common issues occur:
+
+1. **Conditional classes** get messy with template literals (`clsx` solves this).
+2. **Class conflicts** happen when passing override classes via props (`tailwind-merge` solves this).
+
+- **`clsx`:** Cleanly joins conditional class names (`clsx("btn", isActive && "bg-blue-600")`).
+- **`tailwind-merge` (`twMerge`):** Intelligently resolves conflicting Tailwind classes so the last one always wins regardless of CSS stylesheet order.
+
+**Example:**
+
+```jsx
+import { clsx } from "clsx";
+import { twMerge } from "tailwind-merge";
+
+export function cn(...inputs) {
+  return twMerge(clsx(inputs));
+}
+
+<button className={cn("px-4 py-2 bg-blue-500", "px-8 bg-red-500")}>Submit</button>
+```
+
+🎯 **Summary:**
+
+`cn()` = "`clsx` for conditions + `tailwind-merge` for conflict-free prop overrides!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 11) How does Mobile-First Responsive Design work in TailwindCSS?</summary>
+
+  <br/>
+  <small>   
+TailwindCSS uses a **mobile-first** breakpoint system:
+
+- Unprefixed utilities (e.g., `text-sm`, `grid-cols-1`) apply to **all screen sizes** starting from mobile (`0px` and up).
+- Prefixed utilities (`sm:`, `md:`, `lg:`, `xl:`, `2xl:`) apply at that breakpoint **and above (`min-width`)**.
+
+**Default Breakpoints:**
+- `sm:` ➔ `640px` (Large phones / small tablets)
+- `md:` ➔ `768px` (Tablets)
+- `lg:` ➔ `1024px` (Laptops)
+- `xl:` ➔ `1280px` (Desktops)
+- `2xl:` ➔ `1536px` (Large monitors)
+
+**Example:**
+
+```html
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+  <div>Card 1</div>
+  <div>Card 2</div>
+</div>
+```
+
+🎯 **Summary:**
+
+Responsive Tailwind = "Style mobile first without prefix ➔ Scale up with `sm:`, `md:`, `lg:`!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 12) What is the `@apply` directive in TailwindCSS, when should you use it, and why should you avoid overusing it?</summary>
+
+  <br/>
+  <small>   
+The `@apply` directive allows you to inline existing Tailwind utility classes into your own custom CSS class.
+
+**Example:**
+
+```css
+.btn-primary {
+  @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700;
+}
+```
+
+**When to use it:**
+- Styling third-party libraries or raw HTML coming from a CMS/Markdown where you cannot add `className` directly.
+- Setting default global base styles inside `@layer base`.
+
+**Why avoid overusing it:**
+- Increases final CSS bundle size (duplicating utility rules).
+- Brings back CSS naming headaches (`.card-inner-box`).
+- In React/Vue, creating a reusable **`<Button/>` component** is much cleaner than using `@apply`.
+
+🎯 **Summary:**
+
+`@apply` = "Use only for third-party/CMS HTML ➔ Prefer React components for reusable UI!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 13) What is the purpose of the `@layer` directive (`base`, `components`, `utilities`) in TailwindCSS?</summary>
+
+  <br/>
+  <small>   
+The `@layer` directive tells Tailwind which "bucket" a custom style belongs to so that **CSS specificity and cascade order** stay predictable:
+
+1. **`@layer base`:** Default styles for raw HTML tags (`h1`, `body`, `a`).
+2. **`@layer components`:** Reusable multi-class UI patterns (`.card`, `.btn`) that can still be overridden by utility classes.
+3. **`@layer utilities`:** Custom single-purpose utility classes that have the highest priority.
+
+**Example:**
+
+```css
+@layer base {
+  h1 {
+    @apply text-3xl font-bold;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+}
+```
+
+🎯 **Summary:**
+
+`@layer` = "Controls CSS cascade order (`base` ➔ `components` ➔ `utilities`) so utilities always override!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 14) How do `group` and `peer` modifiers work in TailwindCSS?</summary>
+
+  <br/>
+  <small>   
+Both modifiers let you style elements based on another element's state **without writing JavaScript**:
+
+1. **`group` (Parent ➔ Child):** Style a child element when hovering or focusing its **parent**.
+
+```html
+<div class="group p-4 rounded hover:bg-blue-600">
+  <h3 class="text-gray-900 group-hover:text-white">Title</h3>
+  <p class="text-gray-500 group-hover:text-blue-100">Subtitle</p>
+</div>
+```
+
+2. **`peer` (Sibling ➔ Next Sibling):** Style a sibling element based on a previous sibling's state (like an input's `focus` or `invalid` state).
+
+```html
+<input type="email" class="peer border border-gray-300 p-2" required />
+<p class="hidden peer-invalid:block text-red-500 text-sm">Please enter a valid email.</p>
+```
+
+🎯 **Summary:**
+
+`group` = "Parent state controls child" | `peer` = "Sibling state controls next sibling!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 15) How is Dark Mode implemented and toggled in TailwindCSS?</summary>
+
+  <br/>
+  <small>   
+Tailwind provides the `dark:` variant prefix (e.g., `bg-white dark:bg-slate-900 text-black dark:text-white`).
+
+There are two strategies:
+1. **`media` Strategy (Default):** Automatically follows the user's OS/browser theme using CSS `@media (prefers-color-scheme: dark)`.
+2. **`selector` / `class` Strategy (Manual Toggle):** Activates dark mode whenever the `dark` class is added to the root `<html>` tag—ideal for a theme switcher button.
+
+**Example:**
+
+```html
+<html class="dark">
+  <body class="bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100">
+    Hello Dark Mode!
+  </body>
+</html>
+```
+
+🎯 **Summary:**
+
+Dark Mode = "Prefix with `dark:` ➔ Use `media` for system theme or `dark` class on `<html>` for manual toggle!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 16) Why is `gap-4` preferred over `space-x-4` / `space-y-4` in Flexbox and Grid layouts?</summary>
+
+  <br/>
+  <small>   
+- **`gap-4`** uses native CSS `gap`, applying clean spacing strictly **between** flex or grid items—even when items wrap onto multiple lines.
+- **`space-x-4`** uses the CSS selector `> * + *` to add `margin-left` to every child except the first. If flex items wrap (`flex-wrap`), the first item on the second row still gets an unwanted left margin, breaking alignment.
+
+**Example:**
+
+```html
+<div class="flex flex-wrap gap-4">
+  <div>Tag 1</div>
+  <div>Tag 2</div>
+  <div>Tag 3</div>
+</div>
+```
+
+🎯 **Summary:**
+
+Spacing = "Always use `gap-*` inside Flex/Grid ➔ Avoid `space-x-*` on wrapping layouts!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 17) What are Arbitrary Values and Arbitrary Variants in TailwindCSS?</summary>
+
+  <br/>
+  <small>   
+When a design requires an exact one-off value not in Tailwind's default theme scale, square brackets `[...]` generate custom CSS on the fly:
+
+- **Arbitrary Values:** Custom property values (`w-[347px]`, `bg-[#1DA1F2]`, `grid-cols-[220px_1fr]`).
+- **Arbitrary Variants:** Custom child or pseudo-selectors (`[&>li]:py-2`, `[&_p]:text-gray-600`).
+
+**Example:**
+
+```html
+<div class="w-[347px] bg-[#1DA1F2] [&>p]:text-white">
+  <p>Custom width, color, and child styling</p>
+</div>
+```
+
+🎯 **Summary:**
+
+Square Brackets `[...]` = "Escape hatch for pixel-exact custom values without leaving HTML!"
+  </small>
+</details>
+
+<hr />
+
+<details>
+  <summary> 18) What are the major new features in TailwindCSS v4 (vs v3)?</summary>
+
+  <br/>
+  <small>   
+TailwindCSS v4 is a major architectural upgrade built for speed and modern CSS:
+
+1. **CSS-First Configuration (`@theme`):** `tailwind.config.js` is no longer required. Custom colors, fonts, and breakpoints are defined directly in CSS using `@theme`.
+2. **Single Import:** Replaces `@tailwind base; @tailwind components; @tailwind utilities;` with a single `@import "tailwindcss";`.
+3. **Oxide Engine (Rust-based):** Full builds are up to **5x faster** and incremental builds are over **100x faster**.
+4. **Automatic Content Detection:** No need to manually configure the `content: [...]` array—Tailwind automatically discovers template files.
+5. **Built-in Container Queries:** Native `@container` and `@md:` support without needing an external plugin.
+
+**Example (Tailwind v4 `index.css`):**
+
+```css
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #2563eb;
+  --font-display: "Inter", sans-serif;
+}
+```
+
+🎯 **Summary:**
+
+Tailwind v4 = "No config file needed (`@theme` in CSS) + `@import 'tailwindcss'` + 10x faster Rust engine!"
+  </small>
+</details>
